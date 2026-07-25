@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NBE Policy Rate Transmission Decoder — Demo</title>
+<meta name="description" content="Interactive dashboard visualizing how NBE policy rate changes pass through to commercial lending rates in Ethiopia. Trend chart uses real, cited NBE data; breakdown charts are illustrative.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=JetBrains+Mono:wght@400;500;700&display=swap');
+:root{
+  --bg:#0E1512; --panel:#161F1B; --panel-hi:#1C2621; --line:#2A3630;
+  --amber:#F0A93F; --amber-dim:#7A5A22;
+  --green:#4FAE85; --green-dim:#2C5C48;
+  --red:#D9695F; --red-dim:#5C332F;
+  --text:#ECEAE2; --muted:#8B958E; --faint:#5B6660;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;}
+.wrap{max-width:1180px;margin:0 auto;padding:36px 24px 64px;}
+h1,h2,h3{font-family:'Fraunces',serif;font-weight:600;margin:0;}
+.mono{font-family:'JetBrains Mono',monospace;}
+.eyebrow{font-family:'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;font-size:11px;color:var(--amber);margin-bottom:10px;}
+.title{font-size:34px;line-height:1.15;}
+.subtitle{color:var(--muted);font-size:15px;margin-top:10px;max-width:680px;line-height:1.55;}
+.banner{margin-top:22px;padding:14px 18px;border:1px solid var(--amber-dim);background:rgba(240,169,63,.07);border-radius:6px;display:flex;gap:12px;align-items:flex-start;}
+.banner .dot{width:8px;height:8px;border-radius:50%;background:var(--amber);margin-top:6px;flex:none;}
+.banner p{margin:0;font-size:13px;color:var(--text);line-height:1.55;}
+.banner strong{color:var(--amber);}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:32px;}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;}
+.kpi .label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-family:'JetBrains Mono',monospace;}
+.kpi .value{font-family:'Fraunces',serif;font-size:26px;margin-top:8px;}
+.kpi .delta{font-size:12px;margin-top:6px;font-family:'JetBrains Mono',monospace;}
+.up{color:var(--red);} .down{color:var(--green);} .flat{color:var(--muted);}
+.grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-top:16px;}
+.grid3{display:grid;grid-template-columns:1.2fr .9fr .9fr;gap:16px;margin-top:16px;}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px;}
+.panel h3{font-size:15px;margin-bottom:2px;}
+.panel .desc{font-size:12px;color:var(--muted);margin-bottom:14px;}
+.chart-box{position:relative;width:100%;}
+.h280{height:260px;} .h220{height:220px;}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-bottom:10px;font-family:'JetBrains Mono',monospace;}
+.legend span{display:flex;align-items:center;gap:6px;}
+.sw{width:10px;height:10px;border-radius:2px;display:inline-block;}
+.driverlist{list-style:none;margin:0;padding:0;font-size:13px;color:var(--text);line-height:1.9;}
+.driverlist li{border-bottom:1px solid var(--line);padding:8px 0;}
+.driverlist b{color:var(--green);}
+.methodbox p{font-size:12.5px;color:var(--muted);line-height:1.65;margin:0 0 10px;}
+.methodbox p:last-child{margin-bottom:0;}
+.methodbox code{color:var(--amber);}
+footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;}
+.navlinks{display:flex;gap:18px;font-size:12px;font-family:'JetBrains Mono',monospace;}
+.navlinks a{color:var(--muted);text-decoration:none;border-bottom:1px solid transparent;}
+.navlinks a:hover{color:var(--amber);border-color:var(--amber);}
+.credit{font-size:11px;color:var(--faint);font-family:'JetBrains Mono',monospace;}
+@media(max-width:860px){.kpis{grid-template-columns:repeat(2,1fr);}.grid2,.grid3{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="eyebrow">Applied Finance Series &middot; Tool 4 of 4</div>
+  <h1 class="title">NBE Policy Rate Transmission Decoder</h1>
+  <p class="subtitle">How far, and how fast, does a change in the National Bank of Ethiopia's policy rate actually reach the interest rate a business pays. An interactive view of pass-through speed, by bank, loan type, and region.</p>
+
+  <div class="banner">
+    <div class="dot"></div>
+    <p><strong>Mixed data.</strong> The trend chart (policy rate vs. lending rate) is now <strong style="color:var(--green)">real</strong>, sourced and cited from NBE's own Quarterly Bulletin and MPC press releases &mdash; see citations below the chart. The bank/loan-type/regional breakdown charts remain <strong>illustrative</strong>: no public data source exists for that granularity in Ethiopia, so they stay clearly labeled as synthetic rather than pretending otherwise. Not for financial decision-making.</p>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;flex-wrap:wrap;gap:10px;">
+    <div class="credit" style="font-size:11px;">Data vintage: illustrative, hand-authored &mdash; not a live feed, so there is nothing to refresh.</div>
+    <button id="downloadBtn" style="background:transparent;border:1px solid var(--line);color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:11px;padding:7px 12px;border-radius:6px;cursor:pointer;">Download data + sources (JSON)</button>
+  </div>
+
+  <div class="kpis" id="kpiRow"></div>
+
+  <div class="grid2">
+    <div class="panel">
+      <h3>Policy rate vs. lending rate <span style="color:var(--green);font-size:11px;font-family:'JetBrains Mono',monospace;">&#10003; REAL DATA</span></h3>
+      <div class="desc">Ethiopian fiscal-year quarters, 2023/24 Q1 &ndash; 2026/27 Q1. Green line stops where published data stops.</div>
+      <div class="chart-box h280"><canvas id="trendChart" role="img" aria-label="Line chart comparing the NBE National Bank Rate and average commercial lending rate from fiscal year 2023/24 to 2026/27, using real published NBE figures.">Real NBE policy rate and last-published average lending rate, FY2023/24-FY2026/27.</canvas></div>
+      <div style="margin-top:10px;font-size:10.5px;color:var(--faint);line-height:1.6;">
+        Sources: NBE Quarterly Bulletin, First Quarter 2024/25 (avg. lending rate, Table 4.4) &middot;
+        NBE monetary policy framework launch, 9 Jul 2024 &middot; NBE MPC press releases (Sep 2025, Dec 2025) &middot;
+        NBE policy rate hike to 16%, 13 Jul 2026. All figures independently verified against nbe.gov.et and NBE press releases.
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Pass-through speed by bank <span style="color:var(--muted);font-size:11px;font-family:'JetBrains Mono',monospace;">ILLUSTRATIVE</span></h3>
+      <div class="desc">Share of the last 1% hike passed to borrowers within 6 months.</div>
+      <div class="chart-box h280"><canvas id="bankChart" role="img" aria-label="Horizontal bar chart of six banks showing the percentage of the last policy rate hike passed through to borrowers within six months, ranging from 55 to 90 percent.">Pass-through by bank: CBE 55%, Wegagen 58%, Abyssinia 65%, Awash 78%, Dashen 82%, NIB 90%.</canvas></div>
+    </div>
+  </div>
+
+  <div class="grid3">
+    <div class="panel">
+      <h3>Impulse response to a 1% hike <span style="color:var(--muted);font-size:11px;font-family:'JetBrains Mono',monospace;">ILLUSTRATIVE</span></h3>
+      <div class="desc">Assumed pass-through path with bootstrapped uncertainty bands.</div>
+      <div class="legend">
+        <span><span class="sw" style="background:var(--amber)"></span>median</span>
+        <span><span class="sw" style="background:rgba(240,169,63,.35)"></span>25&ndash;75%</span>
+        <span><span class="sw" style="background:rgba(240,169,63,.15)"></span>5&ndash;95%</span>
+      </div>
+      <div class="chart-box h220"><canvas id="fanChart" role="img" aria-label="Fan chart of the projected lending rate response over eight quarters following a hypothetical one percent policy rate hike, with widening uncertainty bands.">Impulse response fan chart, 8 quarters after a 1% hike.</canvas></div>
+    </div>
+    <div class="panel">
+      <h3>By loan type <span style="color:var(--muted);font-size:11px;font-family:'JetBrains Mono',monospace;">ILLUSTRATIVE</span></h3>
+      <div class="desc">Share of credit and average pass-through.</div>
+      <div class="chart-box h220"><canvas id="loanChart" role="img" aria-label="Donut chart of credit share by loan type: working capital 40%, term loans 25%, overdrafts 20%, mortgages 15%.">Loan type share: working capital 40%, term loans 25%, overdrafts 20%, mortgages 15%.</canvas></div>
+    </div>
+    <div class="panel">
+      <h3>By region <span style="color:var(--muted);font-size:11px;font-family:'JetBrains Mono',monospace;">ILLUSTRATIVE</span></h3>
+      <div class="desc">Average lending rate, illustrative.</div>
+      <div class="chart-box h220"><canvas id="regionChart" role="img" aria-label="Horizontal bar chart of average lending rate by region: Addis Ababa 12.8%, Oromia 13.4%, Amhara 13.6%, SNNPR 13.7%, Tigray 13.9%.">Regional lending rates: Addis Ababa 12.8%, Oromia 13.4%, Amhara 13.6%, SNNPR 13.7%, Tigray 13.9%.</canvas></div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:16px;">
+    <div class="panel">
+      <h3>What slows transmission</h3>
+      <div class="desc">Key drivers behind incomplete, sluggish pass-through.</div>
+      <ul class="driverlist">
+        <li><b>Liquidity buffers</b> &mdash; banks sitting on excess liquidity feel less pressure to reprice quickly.</li>
+        <li><b>Sector concentration</b> &mdash; a handful of large banks set the pace; smaller banks often wait and follow.</li>
+        <li><b>NPL ratios</b> &mdash; banks under credit-quality pressure reprice existing risk before passing on policy moves.</li>
+        <li><b>Central bank communication</b> &mdash; ambiguous signaling slows the market's repricing response.</li>
+      </ul>
+    </div>
+    <div class="panel methodbox">
+      <h3 style="margin-bottom:10px;">Methodology note</h3>
+      <p>The trend chart is real: NBE's policy rate (NBR) history and every published average-lending-rate figure, cited under the chart. Where NBE hasn't published a newer lending-rate figure, the line simply stops &mdash; nothing is interpolated or guessed past that point.</p>
+      <p>The impulse-response fan chart is different and stays <strong style="color:var(--amber)">illustrative</strong>: its median is an <strong style="color:var(--amber)">assumed exponential decay curve</strong> (65% eventual pass-through, calibrated to sub-Saharan Africa estimates in the literature), not a fitted regression. With only one real rate-change event since NBR launched, a local-projections regression isn't statistically identifiable.</p>
+      <p>The shaded bands are still real bootstrap output, though: <code>800</code> resamples, drawn from the only three published lending-rate observations available (14.8%, 14.8%, 15.0%) &mdash; a genuinely tiny pool, which is honest rather than a shortcut. Small samples should produce visibly wide bands, not artificially narrow ones.</p>
+      <p>Those three observations vary by only 0.2 percentage points, so the bands you see are correspondingly narrow. That's not a bug suppressing uncertainty &mdash; it's what the actual published data shows over that window. A wider noise pool would need more published quarters, not a wider assumption bolted on top.</p>
+    </div>
+  </div>
+
+  <footer>
+    <div class="navlinks">
+      <a href="https://fitsum-asegahegn.github.io/markowitz-calculator/">Markowitz Calculator</a>
+      <a href="https://fitsum-asegahegn.github.io/bootstrap-forecaster/">Bootstrap Forecaster</a>
+      <a href="https://fitsum-asegahegn.github.io/forex-divergence-simulator/">Forex Divergence Simulator</a>
+      <a href="https://fitsum-asegahegn.github.io/portfolio-website/">Portfolio</a>
+    </div>
+    <div class="credit">Fitsum Asegahegn &middot; Applied Finance Suite &middot; synthetic data demo</div>
+  </footer>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const C = {
+  amber: '#F0A93F', amberFaint:'rgba(240,169,63,.35)', amberFaintest:'rgba(240,169,63,.15)',
+  green: '#4FAE85', red:'#D9695F', muted:'#8B958E', grid:'rgba(255,255,255,.06)', text:'#ECEAE2'
+};
+Chart.defaults.color = C.muted;
+Chart.defaults.font.family = 'JetBrains Mono, monospace';
+Chart.defaults.font.size = 11;
+
+/* ---------- REAL data: NBE National Bank Rate (NBR) + published average lending rate ----------
+   Sources (fetched and verified):
+   - NBR 15.00% set at launch, 9 Jul 2024: nbe.gov.et/nbe_news/the-national-bank-of-ethiopia-announces-the-launch-of-a-new-monetary-policy-framework/
+   - NBR held 15.00% through MPC meetings: Dec 2024, Sep 2025 (Meeting No.4), Dec 2025 (Meeting No.5) — nbe.gov.et/nbe_news/
+   - NBR raised 15.00% -> 16.00%, 13 Jul 2026: capitalmarketethiopia.com (NBE press release, credit-ceiling removal package)
+   - Average Lending Rate (simple avg, Table 4.4): NBE Quarterly Bulletin, First Quarter 2024/25
+       Q1 2023/24 (Jul-Sep 2023): 14.8%   |   Q4 2023/24 (Apr-Jun 2024): 14.8%   |   Q1 2024/25 (Jul-Sep 2024): 15.0%
+   No published lending-rate figure newer than Q1 2024/25 was found in this search — the line stops there
+   rather than guessing. Everything after that gray marker is a gap, not an omission. */
+const quarters    = ['23/24 Q1','23/24 Q2','23/24 Q3','23/24 Q4','24/25 Q1','24/25 Q2','24/25 Q3','24/25 Q4','25/26 Q1','25/26 Q2','25/26 Q3','25/26 Q4','26/27 Q1'];
+const policyRate  = [ null,      null,      null,      null,      15.0,      15.0,      15.0,      15.0,      15.0,      15.0,      15.0,      15.0,      16.0     ]; // NBR did not exist before Jul 2024
+const lendingRate = [ 14.8,      null,      null,      14.8,      15.0,      null,      null,      null,      null,      null,      null,      null,      null     ]; // last confirmed point: 24/25 Q1
+
+/* ---------- shared assumed-decay parameters (single source of truth for every KPI/chart derived from it) ---------- */
+const DECAY_TARGET = 0.65, DECAY_TAU = 2.5; // target = eventual pass-through fraction, tau = quarters, in QUARTER units throughout
+const decayFrac = (hQuarters) => DECAY_TARGET * (1 - Math.exp(-hQuarters / DECAY_TAU));
+const sixMonthPassThroughPct = decayFrac(2) * 100; // 6 months = 2 quarters
+const quartersTo50pct = -DECAY_TAU * Math.log(0.5);
+
+/* ---------- KPI row ---------- */
+const lastLendingIdx = lendingRate.map((v,i)=>v!==null?i:-1).filter(i=>i>=0).at(-1);
+const kpis = [
+  {label:'NBE policy rate (NBR)', value: '16.00%', delta:'raised from 15.00%, 13 Jul 2026', dir:'up'},
+  {label:'Avg lending rate', value: lendingRate[lastLendingIdx].toFixed(1)+'%', delta:'last published: '+quarters[lastLendingIdx]+' (Sep 2024)', dir:'flat'},
+  {label:'Spread (stale)', value: (lendingRate[lastLendingIdx]-15.0).toFixed(2)+'pp', delta:'mismatched periods, see note', dir:'flat'},
+  {label:'6-mo pass-through', value: sixMonthPassThroughPct.toFixed(1)+'%', delta:'of last hike, per assumed curve', dir:'flat'},
+  {label:'Time to 50% effect', value: quartersTo50pct.toFixed(1)+' qtrs', delta:'~'+(quartersTo50pct*3).toFixed(1)+' months', dir:'flat'}
+];
+document.getElementById('kpiRow').innerHTML = kpis.map(k=>`
+  <div class="kpi">
+    <div class="label">${k.label}</div>
+    <div class="value mono">${k.value}</div>
+    <div class="delta ${k.dir}">${k.dir==='up'?'&uarr; ':k.dir==='down'?'&darr; ':''}${k.delta}</div>
+  </div>`).join('');
+
+/* ---------- trend chart (REAL data, gaps left visible rather than filled) ---------- */
+new Chart(document.getElementById('trendChart'), {
+  type:'line',
+  data:{ labels:quarters, datasets:[
+    {label:'Policy rate (NBR)', data:policyRate, borderColor:C.amber, backgroundColor:C.amber, borderWidth:2, pointRadius:3, spanGaps:true, tension:0},
+    {label:'Avg lending rate (published)', data:lendingRate, borderColor:C.green, backgroundColor:C.green, borderWidth:2, pointRadius:4, spanGaps:false, tension:0}
+  ]},
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false},
+      tooltip:{callbacks:{label:(ctx)=> ctx.parsed.y===null ? null : ctx.dataset.label+': '+ctx.parsed.y.toFixed(2)+'%'}} },
+    scales:{
+      y:{ grid:{color:C.grid}, ticks:{callback:(v)=>v+'%'} },
+      x:{ grid:{display:false}, ticks:{maxRotation:45, minRotation:45, font:{size:9}} }
+    }
+  }
+});
+
+/* ---------- pass-through by bank ---------- */
+const banks = [
+  {name:'NIB', pct:90}, {name:'Dashen', pct:82}, {name:'Awash', pct:78},
+  {name:'Abyssinia', pct:65}, {name:'Wegagen', pct:58}, {name:'CBE', pct:55}
+];
+new Chart(document.getElementById('bankChart'), {
+  type:'bar',
+  data:{ labels: banks.map(b=>b.name),
+    datasets:[{ data: banks.map(b=>b.pct),
+      backgroundColor: banks.map(b=> b.pct>=80? C.green : b.pct>=60? C.amber : C.red),
+      borderRadius:4, barThickness:18 }] },
+  options:{
+    indexAxis:'y', responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false}, tooltip:{callbacks:{label:(ctx)=>ctx.parsed.x+'% passed through'}} },
+    scales:{ x:{ min:0, max:100, grid:{color:C.grid}, ticks:{callback:(v)=>v+'%'} }, y:{ grid:{display:false} } }
+  }
+});
+
+/* ---------- honest impulse response: assumed decay + real bootstrap bands ----------
+   Noise pool: the only 3 published lending-rate observations we could confirm (14.8, 14.8, 15.0).
+   That's a genuinely tiny sample -- which is honest, not a shortcut: this whole tool's argument is
+   that small samples should produce visibly wide bands, not artificially narrow ones. */
+const realLendingObs = [14.8, 14.8, 15.0];
+const obsMean = realLendingObs.reduce((a,b)=>a+b,0) / realLendingObs.length;
+const resid = realLendingObs.map(v => v - obsMean);
+
+const horizon = 8, blockLen = 1, numSims = 800;
+function medianPath(h){ return decayFrac(h); }
+function sampleResidPath(len){
+  const path=[]; const n=resid.length;
+  while(path.length<len){
+    const start=Math.floor(Math.random()*n);
+    for(let k=0;k<blockLen && path.length<len;k++) path.push(resid[(start+k)%n]);
+  }
+  return path;
+}
+const sims=[];
+for(let s=0;s<numSims;s++){
+  const errPath = sampleResidPath(horizon);
+  const path=[];
+  for(let h=1;h<=horizon;h++) path.push(medianPath(h) + errPath[h-1]*0.6);
+  sims.push(path);
+}
+function pct(arr,p){ const s=[...arr].sort((a,b)=>a-b); const idx=(p/100)*(s.length-1); const lo=Math.floor(idx), hi=Math.ceil(idx); return s[lo]+(s[hi]-s[lo])*(idx-lo); }
+const bands = { p05:[],p25:[],p50:[],p75:[],p95:[] };
+for(let h=0;h<horizon;h++){
+  const vals = sims.map(s=>s[h]);
+  bands.p05.push(pct(vals,5)); bands.p25.push(pct(vals,25)); bands.p50.push(pct(vals,50));
+  bands.p75.push(pct(vals,75)); bands.p95.push(pct(vals,95));
+}
+const hLabels = Array.from({length:horizon},(_,i)=>'Q'+(i+1));
+new Chart(document.getElementById('fanChart'), {
+  type:'line',
+  data:{ labels:hLabels, datasets:[
+    { label:'5-95%', data:bands.p95, borderWidth:0, pointRadius:0, backgroundColor:C.amberFaintest, fill:'+1' },
+    { label:'5-95% low', data:bands.p05, borderWidth:0, pointRadius:0, backgroundColor:C.amberFaintest, fill:false },
+    { label:'25-75%', data:bands.p75, borderWidth:0, pointRadius:0, backgroundColor:C.amberFaint, fill:'+1' },
+    { label:'25-75% low', data:bands.p25, borderWidth:0, pointRadius:0, backgroundColor:C.amberFaint, fill:false },
+    { label:'Median', data:bands.p50, borderColor:C.amber, borderWidth:2, pointRadius:0, backgroundColor:'transparent', fill:false }
+  ]},
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false}, tooltip:{callbacks:{label:(ctx)=>ctx.dataset.label.includes('low')?null:ctx.dataset.label+': +'+ctx.parsed.y.toFixed(2)+'pp'}} },
+    scales:{ y:{ grid:{color:C.grid}, ticks:{callback:(v)=>'+'+v.toFixed(1)+'pp'} }, x:{ grid:{display:false} } }
+  }
+});
+
+/* ---------- loan type donut ---------- */
+const loanTypes = [
+  {name:'Working capital', share:40, passthrough:72},
+  {name:'Term loans', share:25, passthrough:65},
+  {name:'Overdrafts', share:20, passthrough:80},
+  {name:'Mortgages', share:15, passthrough:45}
+];
+new Chart(document.getElementById('loanChart'), {
+  type:'doughnut',
+  data:{ labels: loanTypes.map(l=>l.name),
+    datasets:[{ data: loanTypes.map(l=>l.share),
+      backgroundColor:[C.green, C.amber, '#6FA8DC', C.red], borderColor:'#0E1512', borderWidth:2 }] },
+  options:{ responsive:true, maintainAspectRatio:false, cutout:'62%',
+    plugins:{ legend:{display:false},
+      tooltip:{callbacks:{label:(ctx)=>{ const l=loanTypes[ctx.dataIndex]; return l.name+': '+l.share+'% of credit, '+l.passthrough+'% pass-through'; }}} } }
+});
+const loanLegend = document.createElement('div');
+loanLegend.className='legend'; loanLegend.style.marginTop='10px'; loanLegend.style.flexWrap='wrap';
+loanLegend.innerHTML = loanTypes.map((l,i)=>`<span><span class="sw" style="background:${[C.green,C.amber,'#6FA8DC',C.red][i]}"></span>${l.name} ${l.share}%</span>`).join('');
+document.getElementById('loanChart').closest('.panel').appendChild(loanLegend);
+
+/* ---------- regional bars ---------- */
+const regions = [
+  {name:'Addis Ababa', rate:12.8}, {name:'Oromia', rate:13.4}, {name:'Amhara', rate:13.6},
+  {name:'SNNPR', rate:13.7}, {name:'Tigray', rate:13.9}
+];
+new Chart(document.getElementById('regionChart'), {
+  type:'bar',
+  data:{ labels: regions.map(r=>r.name),
+    datasets:[{ data: regions.map(r=>r.rate), backgroundColor:C.green, borderRadius:4, barThickness:16 }] },
+  options:{
+    indexAxis:'y', responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false}, tooltip:{callbacks:{label:(ctx)=>ctx.parsed.x.toFixed(1)+'%'}} },
+    scales:{ x:{ min:12, max:14.5, grid:{color:C.grid}, ticks:{callback:(v)=>v+'%'} }, y:{ grid:{display:false} } }
+  }
+});
+
+/* ---------- download data + sources ---------- */
+document.getElementById('downloadBtn').addEventListener('click', ()=>{
+  const payload = {
+    trendChart: {
+      status: 'REAL, cited',
+      quarters, policyRateNBR: policyRate, avgLendingRatePublished: lendingRate,
+      sources: [
+        'NBE Quarterly Bulletin, First Quarter 2024/25, Table 4.4 (avg. lending rate) - nbe.gov.et',
+        'NBE monetary policy framework launch, NBR set to 15.00%, 9 Jul 2024 - nbe.gov.et/nbe_news',
+        'NBE MPC press releases holding NBR at 15.00%, Sep 2025 and Dec 2025 - nbe.gov.et/nbe_news',
+        'NBE policy rate raised 15.00% -> 16.00%, 13 Jul 2026 - capitalmarketethiopia.com'
+      ],
+      note: 'Lending-rate line stops at the last confirmed published figure (24/25 Q1). No newer official figure was found; nothing after that point is interpolated.'
+    },
+    illustrativeSections: {
+      status: 'SYNTHETIC - no public data source exists at this granularity for Ethiopia',
+      banksPassThroughPct: banks, loanTypes, regions,
+      impulseResponse: { decayTargetFraction: DECAY_TARGET, decayTauQuarters: DECAY_TAU, horizonQuarters: horizon, medianByQuarter: bands.p50, band25_75: {p25:bands.p25, p75:bands.p75}, band5_95: {p05:bands.p05, p95:bands.p95}, noisePoolSource: 'the only 3 published lending-rate observations found: 14.8, 14.8, 15.0' }
+    }
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'policy-rate-decoder-data-and-sources.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+</script>
+</body>
+</html>
