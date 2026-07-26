@@ -2,9 +2,6 @@
 
 Part of the **Applied Finance Suite** — Tool 4 of 4. An interactive dashboard visualizing how National Bank of Ethiopia (NBE) policy rate changes pass through to commercial lending rates.
 
-**Live demo:** `https://fitsum-asegahegn.github.io/policy-rate-decoder/` *(update this line once actually deployed — not yet confirmed live)*
-
----
 
 ## What's real vs. illustrative
 
